@@ -129,7 +129,8 @@ async function toApiError(response: Response): Promise<ApiError> {
 
 async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (import.meta.env.VITE_DEMO_USER) headers['X-Debug-User'] = import.meta.env.VITE_DEMO_USER;
+  else if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined && !options.raw) headers['Content-Type'] = 'application/json';
 
   return fetch(`${BASE}${path}${buildQuery(options.params)}`, {

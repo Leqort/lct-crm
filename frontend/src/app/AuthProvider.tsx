@@ -27,6 +27,8 @@ interface AuthState {
 }
 
 const RANK: Record<UserRole, number> = { user: 0, manager: 1, admin: 2 };
+const DEMO_USER = import.meta.env.VITE_DEMO_USER;
+const DEMO_SESSION: kc.Session = { accessToken: 'demo', refreshToken: null, expiresAt: 0, refreshExpiresAt: null };
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -53,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const callbackHandled = useRef(false);
 
   useEffect(() => {
-    if (!kc.isCallback() || callbackHandled.current) return;
+    if (DEMO_USER || !kc.isCallback() || callbackHandled.current) return;
     callbackHandled.current = true;
     let cancelled = false;
     kc.completeSignIn()
@@ -108,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Keep the access token alive for as long as the refresh token allows, so a
   // long working session never drops the user on a form mid-edit.
   useEffect(() => {
-    if (!session) return;
+    if (!session || DEMO_USER) return;
     const timer = setTimeout(() => {
       kc.refresh(session)
         .then((next) => {
@@ -142,13 +144,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async () => {
     setAuthError(null);
+    if (DEMO_USER) {
+      sessionRef.current = DEMO_SESSION;
+      setSession(DEMO_SESSION);
+      setStatus('loading');
+      return;
+    }
     await kc.beginSignIn();
   }, []);
 
   const signOut = useCallback(async () => {
     const current = sessionRef.current;
     endSession();
-    await kc.signOut(current);
+    if (!DEMO_USER) await kc.signOut(current);
   }, [endSession]);
 
   const value = useMemo<AuthState>(
